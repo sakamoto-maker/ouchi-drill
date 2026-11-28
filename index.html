@@ -23,7 +23,7 @@ async function open_(pw,auto){const m=$("msg");m.style.color="#666";m.textConten
   const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   document.open();document.write(html);document.close();
  }catch(e){m.style.color="#a33";m.textContent="ひらけませんでした："+e.message;}}
-$("go").onclick=()=>{const p=$("pw").value;if(p)open_(p,false);};$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
+$("go").onclick=()=>{try{if(!window.__odAC){window.__odAC=new (window.AudioContext||window.webkitAudioContext)();} window.__odAC.resume(); const o=window.__odAC.createOscillator(),g=window.__odAC.createGain();g.gain.value=0.0001;o.connect(g);g.connect(window.__odAC.destination);o.start();o.stop(window.__odAC.currentTime+0.05);}catch(_){} const p=$("pw").value;if(p)open_(p,false);};$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
 if(!window.crypto||!crypto.subtle||!window.DecompressionStream){$("msg").textContent="このブラウザでは ひらけません";return;}
 try{const s=localStorage.getItem("od-pw");if(s){$("rem").checked=true;open_(s,true);}}catch(_){}
 })();
