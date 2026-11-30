@@ -20,10 +20,14 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
   if($("rem").checked)try{localStorage.setItem("od-pw",pw)}catch(_){}
   const rk=await crypto.subtle.importKey("pkcs8",priv,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);
   m.textContent="よみこんでいます…";
-  const dec=async b=>{const n=(b[4]<<8)|b[5]; const wk=b.slice(6,6+n), iv=b.slice(6+n,18+n), ct=b.slice(18+n);
+  const dec=async (b,asBlob)=>{const n=(b[4]<<8)|b[5]; const wk=b.slice(6,6+n), iv=b.slice(6+n,18+n), ct=b.slice(18+n);
     const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},rk,wk); const ak=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
-    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},ak,ct); return await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();};
-  let html;
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},ak,ct); const rs=new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))); return asBlob? await rs.blob() : await rs.text();};
+
+  const b64u=d=>{const c=d.indexOf(","), h=d.slice(5,c); if(!/;base64$/.test(h)) return d; const bin=atob(d.slice(c+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j); return URL.createObjectURL(new Blob([u],{type:h.replace(/;base64$/,"")}));};
+  const RX=/^(window\.IMGS=Object\.assign\(window\.IMGS\|\|\{\},|Object\.assign\(window\.VOICE,|window\.AUD=)([\s\S]*?)(\);|;)\s*$/;
+  const conv=t=>{const mm=RX.exec(t); if(mm){ try{const o=JSON.parse(mm[2]); for(const k in o){const v=o[k]; if(typeof v==="string"&&v.startsWith("data:")) o[k]=b64u(v);} t=mm[1]+JSON.stringify(o)+mm[3]; }catch(_){} } return URL.createObjectURL(new Blob([t],{type:"text/javascript"}));};
+  let html, bl=[];
   let C=null; try{C=await caches.open("od-parts");}catch(_){}
   let man=null; try{man=await get("manifest.json",1); if(C)try{await C.put("manifest",new Response(JSON.stringify(man)));}catch(_){}}catch(_){ if(C)try{const r=await C.match("manifest"); if(r) man=await r.json();}catch(_){} }
   if(man){
@@ -32,18 +36,24 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
       if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
       if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
       else m.textContent="ひらいています… "+(i+1)+"/"+all.length;
-      texts.push(await dec(b)); }
+      texts.push(i===0? await dec(b,false) : conv(await dec(b,false))); b=null; }
     if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
     try{caches.delete("od-payload");}catch(_){}
     const idx={}; man.parts.forEach((p,i)=>idx[p.n]=i+1);
-    html=texts[0].split(/<!--ODPART:([^>]+?)-->/).map((t,j)=>j%2? (idx[t]!=null?"<script>"+texts[idx[t]]+"<\/script>":""):t).join(""); texts.length=0;
+    html=texts[0].split(/<!--ODPART:([^>]+?)-->/).map((t,j)=>j%2? (idx[t]!=null?'<script src="'+texts[idx[t]]+'"><\/script>':""):t).join(""); bl=texts.slice(1); texts.length=0;
   } else {
   let b;try{const pj=await get("payload.json",1);const parts=[];let tot=0;for(let i=0;i<pj.n;i++){const p=await get("payload."+i+".bin",0);parts.push(p);tot+=p.length;}b=new Uint8Array(tot);let o=0;for(const p of parts){b.set(p,o);o+=p.length;}}catch(e){b=await get("payload.bin",0);}
   html=await dec(b); }
+  try{localStorage.setItem("od-loading",String(Date.now()))}catch(_){}
+  const okjs='<script>try{localStorage.removeItem("od-loading")}catch(e){}try{('+JSON.stringify(bl)+').forEach(function(u){URL.revokeObjectURL(u)})}catch(e){}<\/script>';
+  html=html.includes("</body>")? html.replace(/<\/body>(?![\s\S]*<\/body>)/,okjs+"</body>") : html+okjs;
   document.open();document.write(html);document.close();
  }catch(e){m.style.color="#a33";m.textContent="ひらけませんでした："+(e&&e.message||e)+"　→ もういちど「ひらく」を おしてね"}}
 $("go").onclick=()=>{try{if(!window.__odAC){window.__odAC=new (window.AudioContext||window.webkitAudioContext)();} window.__odAC.resume(); const o=window.__odAC.createOscillator(),g=window.__odAC.createGain();g.gain.value=0.0001;o.connect(g);g.connect(window.__odAC.destination);o.start();o.stop(window.__odAC.currentTime+0.05);}catch(_){} const p=$("pw").value;if(p)open_(p,false);};$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
 if(!window.crypto||!crypto.subtle||!window.DecompressionStream){$("msg").textContent="このブラウザでは ひらけません";return;}
-try{const s=localStorage.getItem("od-pw");if(s){$("rem").checked=true;open_(s,true);}}catch(_){}
+try{const s=localStorage.getItem("od-pw"), ld=localStorage.getItem("od-loading");
+ if(s){$("rem").checked=true; $("pw").value=s;
+  if(ld){localStorage.removeItem("od-loading"); $("msg").style.color="#a33"; $("msg").textContent="まえに ひらけなかったので とまっています。「ひらく」を おしてね";}
+  else open_(s,true);}}catch(_){}
 })();
 </script></body></html>
