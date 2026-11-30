@@ -7,9 +7,13 @@
 (function(){
 const $=i=>document.getElementById(i), ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const V=Date.now();
-async function get(u,t){const r=await fetch(u+"?v="+V,{cache:"no-store"});if(!r.ok)throw new Error(u+" が見つかりません");return t?r.json():new Uint8Array(await r.arrayBuffer());}
-async function open_(pw,auto){const m=$("msg");m.style.color="#666";m.textContent="ひらいています…";
- try{const kj=await get("drill-key.json",1);
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+async function fx(u,o,n){n=n||4; if(n>1&&navigator.onLine===false)n=1; let e;for(let k=0;k<n;k++){try{const r=await fetch(k?u+(u.includes("?")?"&":"?")+"r="+Date.now():u,o);if(r.ok)return r;e=new Error(u.split("?")[0]+" が見つかりません("+r.status+")");}catch(x){e=new Error("つうしんが きれました（"+(x.message||x)+"）");}if(k<n-1)await sl(800*(k+1));}throw e;}
+async function get(u,t){const r=await fx(u+"?v="+V,{cache:"no-store"},2);return t?r.json():new Uint8Array(await r.arrayBuffer());}
+let busy=false;
+async function open_(pw,auto){if(busy)return; busy=true; try{return await open__(pw,auto);}finally{busy=false;}}
+async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textContent="ひらいています…";
+ try{let kj; try{kj=await get("drill-key.json",1); try{(await caches.open("od-parts")).put("key",new Response(JSON.stringify(kj)));}catch(_){} }catch(e){ let r=null; try{r=await (await caches.open("od-parts")).match("key");}catch(_){} if(!r) throw e; kj=await r.json(); }
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
   const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:ub(kj.salt),iterations:kj.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   let priv;try{priv=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(kj.iv)},k,ub(kj.priv));}catch(e){m.style.color="#a33";m.textContent="あいことばが ちがうよ";if(auto)try{localStorage.removeItem("od-pw")}catch(_){};return;}
@@ -20,22 +24,24 @@ async function open_(pw,auto){const m=$("msg");m.style.color="#666";m.textConten
     const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},rk,wk); const ak=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
     const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},ak,ct); return await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();};
   let html;
-  let man=null; try{man=await get("manifest.json",1);}catch(_){}
-  if(man){ let C=null; try{C=await caches.open("od-parts");}catch(_){}
+  let C=null; try{C=await caches.open("od-parts");}catch(_){}
+  let man=null; try{man=await get("manifest.json",1); if(C)try{await C.put("manifest",new Response(JSON.stringify(man)));}catch(_){}}catch(_){ if(C)try{const r=await C.match("manifest"); if(r) man=await r.json();}catch(_){} }
+  if(man){
     const all=[man.base,...man.parts]; let dl=0,dlb=0; const texts=[];
     for(let i=0;i<all.length;i++){const it=all[i]; let b=null;
       if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
-      if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fetch("d/"+it.f); if(!r.ok) throw new Error(it.f+" が見つかりません"); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
+      if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
       else m.textContent="ひらいています… "+(i+1)+"/"+all.length;
       texts.push(await dec(b)); }
-    if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!keep.has(u)) await C.delete(r);}}catch(_){}}
+    if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
     try{caches.delete("od-payload");}catch(_){}
-    html=texts[0]; man.parts.forEach((p,i)=>{ html=html.split("<!--ODPART:"+p.n+"-->").join("<script>"+texts[i+1]+"<\/script>"); });
+    const idx={}; man.parts.forEach((p,i)=>idx[p.n]=i+1);
+    html=texts[0].split(/<!--ODPART:([^>]+?)-->/).map((t,j)=>j%2? (idx[t]!=null?"<script>"+texts[idx[t]]+"<\/script>":""):t).join(""); texts.length=0;
   } else {
   let b;try{const pj=await get("payload.json",1);const parts=[];let tot=0;for(let i=0;i<pj.n;i++){const p=await get("payload."+i+".bin",0);parts.push(p);tot+=p.length;}b=new Uint8Array(tot);let o=0;for(const p of parts){b.set(p,o);o+=p.length;}}catch(e){b=await get("payload.bin",0);}
   html=await dec(b); }
   document.open();document.write(html);document.close();
- }catch(e){m.style.color="#a33";m.textContent="ひらけませんでした："+e.message;}}
+ }catch(e){m.style.color="#a33";m.textContent="ひらけませんでした："+(e&&e.message||e)+"　→ もういちど「ひらく」を おしてね"}}
 $("go").onclick=()=>{try{if(!window.__odAC){window.__odAC=new (window.AudioContext||window.webkitAudioContext)();} window.__odAC.resume(); const o=window.__odAC.createOscillator(),g=window.__odAC.createGain();g.gain.value=0.0001;o.connect(g);g.connect(window.__odAC.destination);o.start();o.stop(window.__odAC.currentTime+0.05);}catch(_){} const p=$("pw").value;if(p)open_(p,false);};$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
 if(!window.crypto||!crypto.subtle||!window.DecompressionStream){$("msg").textContent="このブラウザでは ひらけません";return;}
 try{const s=localStorage.getItem("od-pw");if(s){$("rem").checked=true;open_(s,true);}}catch(_){}
