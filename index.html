@@ -31,20 +31,15 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
   let C=null; try{C=await caches.open("od-parts");}catch(_){}
   let man=null; try{man=await get("manifest.json",1); if(C)try{await C.put("manifest",new Response(JSON.stringify(man)));}catch(_){}}catch(_){ if(C)try{const r=await C.match("manifest"); if(r) man=await r.json();}catch(_){} }
   if(man){
-    const LZ={}; man.parts.forEach(p=>{ if(/^L_/.test(p.n)) LZ[p.n]=p; });
-    const lzP={}; window.__odLoad=n=>{ if(lzP[n]) return lzP[n]; const it=LZ[n]; if(!it) return Promise.reject(new Error("no "+n));
-      return lzP[n]=(async()=>{ let b=null; if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
-        if(!b){ const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
-        return await dec(b,false); })().catch(e=>{ delete lzP[n]; throw e; }); };
-    const all=[man.base,...man.parts.filter(p=>!LZ[p.n])]; let dl=0,dlb=0; const texts=[];
+    const all=[man.base,...man.parts]; let dl=0,dlb=0; const texts=[];
     for(let i=0;i<all.length;i++){const it=all[i]; let b=null;
       if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
       if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
       else m.textContent="ひらいています… "+(i+1)+"/"+all.length;
       texts.push(i===0? await dec(b,false) : conv(await dec(b,false))); b=null; }
-    if(C){try{const keep=new Set(all.concat(Object.values(LZ)).map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
+    if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
     try{caches.delete("od-payload");}catch(_){}
-    const idx={}; all.slice(1).forEach((p,i)=>idx[p.n]=i+1);
+    const idx={}; man.parts.forEach((p,i)=>idx[p.n]=i+1);
     html=texts[0].split(/<!--ODPART:([^>]+?)-->/).map((t,j)=>j%2? (idx[t]!=null?'<script src="'+texts[idx[t]]+'"><\/script>':""):t).join(""); bl=texts.slice(1); texts.length=0;
   } else {
   let b;try{const pj=await get("payload.json",1);const parts=[];let tot=0;for(let i=0;i<pj.n;i++){const p=await get("payload."+i+".bin",0);parts.push(p);tot+=p.length;}b=new Uint8Array(tot);let o=0;for(const p of parts){b.set(p,o);o+=p.length;}}catch(e){b=await get("payload.bin",0);}
