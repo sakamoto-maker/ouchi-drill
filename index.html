@@ -1,59 +1,242 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="おうちドリル"><style>html,body{touch-action:manipulation;overscroll-behavior:none}</style><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="おうちドリル"><title>おうちドリル</title>
-<style>body{font-family:-apple-system,"Hiragino Maru Gothic ProN",sans-serif;background:#fff8ee;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}.box{background:#fff;border-radius:20px;padding:28px 24px;width:min(360px,88vw);box-shadow:0 4px 0 #ecdcc4;text-align:center}input[type=password]{font-size:20px;padding:12px;width:100%;box-sizing:border-box;border:2px solid #ecdcc4;border-radius:12px;margin:10px 0}button{font-size:20px;padding:12px 28px;border-radius:14px;border:0;background:#f2862f;color:#fff;font-weight:800;width:100%}#msg{min-height:1.5em;color:#a33;margin-top:10px}label{font-size:14px;color:#666}</style></head><body>
-<div class="box"><div style="font-size:44px">🔐</div><h2 style="margin:6px 0">おうちドリル</h2><div>あいことばを いれてね</div>
-<input id="pw" type="password" autocomplete="current-password"><label><input type="checkbox" id="rem"> このたんまつで おぼえる</label>
-<p><button id="go">ひらく</button></p><div id="msg"></div></div>
-<script>
-(function(){
-const $=i=>document.getElementById(i), ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const V=Date.now();
-const sl=ms=>new Promise(r=>setTimeout(r,ms));
-async function fx(u,o,n){n=n||4; if(n>1&&navigator.onLine===false)n=1; let e;for(let k=0;k<n;k++){try{const r=await fetch(k?u+(u.includes("?")?"&":"?")+"r="+Date.now():u,o);if(r.ok)return r;e=new Error(u.split("?")[0]+" が見つかりません("+r.status+")");}catch(x){e=new Error("つうしんが きれました（"+(x.message||x)+"）");}if(k<n-1)await sl(800*(k+1));}throw e;}
-async function get(u,t){const r=await fx(u+"?v="+V,{cache:"no-store"},2);return t?r.json():new Uint8Array(await r.arrayBuffer());}
-let busy=false;
-async function open_(pw,auto){if(busy)return; busy=true; try{return await open__(pw,auto);}finally{busy=false;}}
-async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textContent="ひらいています…";
- try{let kj; try{kj=await get("drill-key.json",1); try{(await caches.open("od-parts")).put("key",new Response(JSON.stringify(kj)));}catch(_){} }catch(e){ let r=null; try{r=await (await caches.open("od-parts")).match("key");}catch(_){} if(!r) throw e; kj=await r.json(); }
-  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
-  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:ub(kj.salt),iterations:kj.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
-  let priv;try{priv=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(kj.iv)},k,ub(kj.priv));}catch(e){m.style.color="#a33";m.textContent="あいことばが ちがうよ";if(auto)try{localStorage.removeItem("od-pw")}catch(_){};return;}
-  if($("rem").checked)try{localStorage.setItem("od-pw",pw)}catch(_){}
-  const rk=await crypto.subtle.importKey("pkcs8",priv,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);
-  m.textContent="よみこんでいます…";
-  const dec=async (b,asBlob)=>{const n=(b[4]<<8)|b[5]; const wk=b.slice(6,6+n), iv=b.slice(6+n,18+n), ct=b.slice(18+n);
-    const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},rk,wk); const ak=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
-    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv},ak,ct); const rs=new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))); return asBlob? await rs.blob() : await rs.text();};
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R1aMLmaK0sB9Mn8WZ8ZX5OZTFSjZeEmuRzgrMk1i4d0='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 
-  const b64u=d=>{const c=d.indexOf(","), h=d.slice(5,c); if(!/;base64$/.test(h)) return d; const bin=atob(d.slice(c+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j); return URL.createObjectURL(new Blob([u],{type:h.replace(/;base64$/,"")}));};
-  const RX=/^(window\.IMGS=Object\.assign\(window\.IMGS\|\|\{\},|Object\.assign\(window\.VOICE,|window\.AUD=)([\s\S]*?)(\);|;)\s*$/;
-  const conv=t=>{const mm=RX.exec(t); if(mm){ try{const o=JSON.parse(mm[2]); for(const k in o){const v=o[k]; if(typeof v==="string"&&v.startsWith("data:")) o[k]=b64u(v);} t=mm[1]+JSON.stringify(o)+mm[3]; }catch(_){} } return URL.createObjectURL(new Blob([t],{type:"text/javascript"}));};
-  let html, bl=[];
-  let C=null; try{C=await caches.open("od-parts");}catch(_){}
-  let man=null; try{man=await get("manifest.json",1); if(C)try{await C.put("manifest",new Response(JSON.stringify(man)));}catch(_){}}catch(_){ if(C)try{const r=await C.match("manifest"); if(r) man=await r.json();}catch(_){} }
-  if(man){
-    const all=[man.base,...man.parts]; let dl=0,dlb=0; const texts=[];
-    for(let i=0;i<all.length;i++){const it=all[i]; let b=null;
-      if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
-      if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
-      else m.textContent="ひらいています… "+(i+1)+"/"+all.length;
-      texts.push(i===0? await dec(b,false) : conv(await dec(b,false))); b=null; }
-    if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
-    try{caches.delete("od-payload");}catch(_){}
-    const idx={}; man.parts.forEach((p,i)=>idx[p.n]=i+1);
-    html=texts[0].split(/<!--ODPART:([^>]+?)-->/).map((t,j)=>j%2? (idx[t]!=null?'<script src="'+texts[idx[t]]+'"><\/script>':""):t).join(""); bl=texts.slice(1); texts.length=0;
-  } else {
-  let b;try{const pj=await get("payload.json",1);const parts=[];let tot=0;for(let i=0;i<pj.n;i++){const p=await get("payload."+i+".bin",0);parts.push(p);tot+=p.length;}b=new Uint8Array(tot);let o=0;for(const p of parts){b.set(p,o);o+=p.length;}}catch(e){b=await get("payload.bin",0);}
-  html=await dec(b); }
-  try{localStorage.setItem("od-loading",String(Date.now()))}catch(_){}
-  const okjs='<script>try{localStorage.removeItem("od-loading")}catch(e){}try{('+JSON.stringify(bl)+').forEach(function(u){URL.revokeObjectURL(u)})}catch(e){}<\/script>';
-  html=html.includes("</body>")? html.replace(/<\/body>(?![\s\S]*<\/body>)/,okjs+"</body>") : html+okjs;
-  document.open();document.write(html);document.close();
- }catch(e){m.style.color="#a33";m.textContent="ひらけませんでした："+(e&&e.message||e)+"　→ もういちど「ひらく」を おしてね"}}
-$("go").onclick=()=>{try{if(!window.__odAC){window.__odAC=new (window.AudioContext||window.webkitAudioContext)();} window.__odAC.resume(); const o=window.__odAC.createOscillator(),g=window.__odAC.createGain();g.gain.value=0.0001;o.connect(g);g.connect(window.__odAC.destination);o.start();o.stop(window.__odAC.currentTime+0.05);}catch(_){} const p=$("pw").value;if(p)open_(p,false);};$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click();};
-if(!window.crypto||!crypto.subtle||!window.DecompressionStream){$("msg").textContent="このブラウザでは ひらけません";return;}
-try{const s=localStorage.getItem("od-pw"), ld=localStorage.getItem("od-loading");
- if(s){$("rem").checked=true; $("pw").value=s;
-  if(ld){localStorage.removeItem("od-loading"); $("msg").style.color="#a33"; $("msg").textContent="まえに ひらけなかったので とまっています。「ひらく」を おしてね";}
-  else open_(s,true);}}catch(_){}
-})();
-</script></body></html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おうちドリル｜記録保全専用</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f3;color:#143839;font:18px/1.65 system-ui,sans-serif}
+main{max-width:640px;background:white;border-top:7px solid #11655e;border-radius:18px;margin:5vh auto;padding:clamp(20px,5vw,40px)}
+small{color:#12665d;font-weight:700;letter-spacing:.08em}h1{font-size:1.65em;margin:.3em 0}
+button,a,label{display:block;width:100%;padding:14px;text-align:center;background:#0d635c;color:white;border:0;border-radius:12px;font:inherit;font-weight:700;margin:12px 0;text-decoration:none}
+button:disabled{background:#e2eae9;color:#506563}#status{white-space:pre-line;background:#f6f4e7;padding:16px;border-radius:12px;font-weight:650}
+[hidden]{display:none}input{position:absolute;opacity:0;width:1px;height:1px}label:focus-within{outline:4px solid #c58a27}
+</style></head><body><main>
+<small>おうちドリル　／　保全専用 Safari 03</small>
+<h1>この端末の記録を保管</h1>
+<p>ほかのドリル画面を閉じてください。対象は決められた28項目だけです。自作教材・登録音声は含みません。</p>
+<p>ファイルは暗号化されません。「このiPad内」に保存し、共有・送信しないでください。保存先を選べない場合は中止してください。</p>
+<p id="status" role="status" aria-live="polite">停止中です（INIT）。操作しないでください。</p>
+<button id="save" disabled>1　記録を読み取る</button>
+<a id="file" hidden>2　ファイルを保存する</a>
+<label id="choose" hidden>3　保存したファイルを選ぶ<input id="pick" type="file" accept=".json,application/json,application/octet-stream" disabled></label>
+<p>照合後も、元のアイコンと記録はそのまま残してください。この画面では復元や移行は行いません。</p>
+</main><script>(()=>{
+  'use strict';
+  const FORMAT = 'ouchi-drill-backup', SCHEMA = 1;
+
+  const KEYS_PRE99 = Object.freeze([
+    // 学習
+    'od-stat', 'od-best', 'od-done', 'od-recent', 'od-study-retry', 'od-study-review', 'od-akhist', 'od-splay', 'od-log', 'od-follow', 'od-bstreak',
+    'od-why', 'od-anslog', 'od-pick',
+    // 報酬
+    'od-sgr', 'od-sgr-recovery', 'od-coin', 'od-stamp', 'od-dress', 'od-dress-notice',
+    // 設定
+    'od-off', 'od-season', 'od-memo', 'od-set', 'od-aspeed', 'od-timer', 'od-bgm', 'tk26voice'
+  ]);
+  const KEYSETS = Object.freeze({pre99:KEYS_PRE99});
+  /* JSON ではない文字列として使うキー（形の確認だけする） */
+  const TEXT_KEYS = Object.freeze({ 'od-bgm': v => v === '0' || v === '1', 'od-aspeed': v => /^(?:0|1)(?:\.\d+)?$/.test(v), tk26voice: v => v.trim() !== '' });
+  /* 対象外（読まない・出さない）。画面に明示するための一覧 */
+  const OUT_OF_SCOPE = Object.freeze([
+    { id: 'ouchi-mine/q', what: '自作教材（IndexedDB）', why: '別の保全判断が必要（初期範囲外）' },
+    { id: 'tk26audio/a', what: '個別登録の音声（IndexedDB）', why: '別の保全判断が必要（初期範囲外）' },
+    { id: 'od-pw / od-loading', what: 'iPad版ローダーのあいことば・起動中の印', why: '秘密・認証情報のため読まない' },
+    { id: '認証・鍵・キャッシュ', what: '鍵ファイル・Service Worker キャッシュなど', why: '秘密または再生成できるため対象外' },
+    { id: '許可リスト外のキー', what: '未知の localStorage キー', why: '値を読まない（キー名の列挙もしない）' }
+  ]);
+  const NOTES = Object.freeze([
+    'SHA-256 は取り違え・欠けの確認用で、認証や暗号化ではありません。',
+    '他の画面や古い版のアプリが同時に書く場合、読み取りの前後で一致しても完全には防げません（ABAの限界）。書き出す間は他の画面を閉じてください。',
+    'このファイルは外部へ自動では送られません。このiPad内に保管し、共有・送信しないでください。'
+  ]);
+  const MAX_RETRY = 3;
+
+  const hex = buf => Array.from(new Uint8Array(buf), x => x.toString(16).padStart(2, '0')).join('');
+  async function sha256(text) {
+    const c = window.crypto && window.crypto.subtle ? window.crypto : null;
+    if (!c) throw new Error('no-crypto');
+    return hex(await c.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  }
+  const isObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+  /* 状態：missing＝なし／empty＝空文字／ok＝中身あり（形OK）／corrupt＝中身はあるが形が壊れている／unreadable＝読めなかった */
+  function classify(k, raw) {
+    if (raw === null) return 'missing';
+    if (raw === '') return 'empty';
+    if (TEXT_KEYS[k]) return TEXT_KEYS[k](raw) ? 'ok' : 'corrupt';
+    try { const v = JSON.parse(raw); return isObj(v) ? 'ok' : 'corrupt'; } catch (_) { return 'corrupt'; }
+  }
+  /* 許可リストのキーだけを順に読む。読むだけ（getItem のみ）。 */
+  function readAll(storage, keys) {
+    const out = {};
+    for (const k of keys) {
+      try { const raw = storage.getItem(k); out[k] = (raw === null || typeof raw === 'string') ? { s: classify(k, raw), v: raw } : { s: 'unreadable', v: null }; }
+      catch (_) { out[k] = { s: 'unreadable', v: null }; }
+    }
+    return out;
+  }
+  const same = (a, b, keys) => keys.every(k => a[k].s === b[k].s && a[k].v === b[k].v);
+
+  /* SHA の対象は sha256 以外のすべて（版・キー・型（状態）・メタデータ込み）。順序は固定して作り直す。 */
+  function canonical(f) {
+    return JSON.stringify({ format: f.format, schema: f.schema, keySet: f.keySet, createdAt: f.createdAt, keys: f.keys, outOfScope: f.outOfScope, notes: f.notes });
+  }
+
+  function createBackupExport(opt) {
+    opt = opt || {};
+    const storage = opt.storage, keySet = 'pre99', keys = KEYSETS[keySet];
+    const now = opt.now || (() => new Date().toISOString());
+    if (!keys) throw new Error('keySet');
+    /* 書き出し：2回連続で読み、一致したら成功。読めないキーがあれば成功としない。 */
+    async function exportBackup() { try { return await exportInner(); } catch (_) { return { ok: false, status: 'error' }; } }   // 暗号APIなどの例外でも成功とは言わない
+    async function exportInner() {
+      if (!storage || typeof storage.getItem !== 'function') return { ok: false, status: 'no-storage' };
+      let a = null, attempts = 0;
+      for (; attempts < MAX_RETRY; attempts++) {
+        a = readAll(storage, keys); const b = readAll(storage, keys);
+        if (same(a, b, keys)) break;
+        a = null;
+      }
+      if (!a) return { ok: false, status: 'unstable', attempts };   // 変わり続けた：書き出さない（他の画面を閉じて再試行）
+      const unreadable = keys.filter(k => a[k].s === 'unreadable');
+      if (unreadable.length) return { ok: false, status: 'unreadable', unreadable, attempts: attempts + 1 };
+      const f = { format: FORMAT, schema: SCHEMA, keySet, createdAt: now(), keys: a, outOfScope: OUT_OF_SCOPE.map(x => ({ ...x })), notes: [...NOTES] };
+      f.sha256 = await sha256(canonical(f));
+      const text = JSON.stringify(f);
+      const corrupt = keys.filter(k => a[k].s === 'corrupt'), allMissing = keys.every(k => a[k].s === 'missing');
+      return { ok: true, status: corrupt.length ? 'ok-with-corrupt' : allMissing ? 'ok-all-missing' : 'ok', createdAt: f.createdAt, text, sha256: f.sha256, corrupt, summary: summarize(f), attempts: attempts + 1 };
+    }
+    /* 保存したファイルの文字列を読み直して確かめる（ファイルを保存した後、実際に読み込み直した文字列を渡す） */
+    async function verifyFile(text) { return verifyBackupText(text); }
+    /* いまの保存場所と、ファイルの中身との差（読むだけ）。読めない・安定しない（2回の読取が違う）ときは比較不能として失敗を返す。 */
+    async function compareWithStorage(text) {
+      try {
+        const v = await verifyBackupText(text); if (!v.ok) return { ok: false, status: 'invalid', reasons: v.reasons };
+        const f = JSON.parse(text), ks = KEYSETS[f.keySet];
+        if (!storage || typeof storage.getItem !== 'function') return { ok: false, status: 'no-storage' };
+        const c1 = readAll(storage, ks), c2 = readAll(storage, ks);
+        const unreadable = ks.filter(k => c1[k].s === 'unreadable' || c2[k].s === 'unreadable');
+        if (unreadable.length) return { ok: false, status: 'unreadable', unreadable };
+        if (!same(c1, c2, ks)) return { ok: false, status: 'unstable' };
+        return { ok: true, status: 'compared', changed: ks.filter(k => c1[k].s !== f.keys[k].s || c1[k].v !== f.keys[k].v) };
+      } catch (_) { return { ok: false, status: 'error' }; }
+    }
+    return { exportBackup, verifyFile, compareWithStorage, keys: [...keys], outOfScope: OUT_OF_SCOPE, notes: NOTES };
+  }
+
+  function summarize(f) {
+    const by = { ok: 0, missing: 0, empty: 0, corrupt: 0 };
+    for (const k of Object.keys(f.keys)) by[f.keys[k].s] = (by[f.keys[k].s] || 0) + 1;
+    return { keyCount: Object.keys(f.keys).length, ...by, allMissing: by.missing === Object.keys(f.keys).length, outOfScope: f.outOfScope.map(x => x.what) };
+  }
+
+  /* 検証：固定の形を厳密に確かめる（余分・不足なし）。異常なファイルは例外でなく不合格を返す。
+     JSON として読める／形式・版／トップレベルと各項目が固定の形（余分・不足を拒否）／キー集合が契約と完全一致／型（状態）が値と合う／SHA-256 一致。 */
+  const TOP = ['format', 'schema', 'keySet', 'createdAt', 'keys', 'outOfScope', 'notes', 'sha256'];
+  const STATES = ['missing', 'empty', 'ok', 'corrupt'];   // unreadable は保存ファイルには入らない
+  const exact = (o, names) => isObj(o) && Object.keys(o).length === names.length && names.every(n => Object.hasOwn(o, n));
+  async function verifyBackupText(text) {
+    try { return await verifyInner(text); } catch (_) { return { ok: false, reasons: ['error'] }; }
+  }
+  async function verifyInner(text) {
+    if (typeof text !== 'string') return { ok: false, reasons: ['json'] };
+    const reasons = [];
+    let f;
+    try { f = JSON.parse(text); } catch (_) { return { ok: false, reasons: ['json'] }; }
+    if (!isObj(f) || f.format !== FORMAT) return { ok: false, reasons: ['format'] };
+    if (f.schema !== SCHEMA) return { ok: false, reasons: ['schema-version'] };
+    if (typeof f.keySet !== 'string' || !Object.hasOwn(KEYSETS, f.keySet)) return { ok: false, reasons: ['key-set'] };
+    const ks = KEYSETS[f.keySet];
+    if (!exact(f, TOP)) reasons.push('top-level');
+    if (typeof f.createdAt !== 'string' || typeof f.sha256 !== 'string') reasons.push('meta');
+    if (!Array.isArray(f.outOfScope) || !f.outOfScope.every(x => exact(x, ['id', 'what', 'why']) && typeof x.id === 'string' && typeof x.what === 'string' && typeof x.why === 'string')) reasons.push('out-of-scope');
+    if (!Array.isArray(f.notes) || !f.notes.every(x => typeof x === 'string')) reasons.push('notes');
+    if (!isObj(f.keys)) reasons.push('keys');
+    else if (!exact(f.keys, ks)) reasons.push('keys');
+    else for (const k of ks) {
+      const e = f.keys[k];
+      if (!exact(e, ['s', 'v']) || !STATES.includes(e.s) || !(e.v === null || typeof e.v === 'string')) { reasons.push('entry:' + k); continue; }
+      if (classify(k, e.v) !== e.s) reasons.push('state:' + k);
+    }
+    if (reasons.length) return { ok: false, reasons };
+    let sha; try { sha = await sha256(canonical(f)); } catch (_) { return { ok: false, reasons: ['no-crypto'] }; }
+    if (sha !== f.sha256) return { ok: false, reasons: ['sha256'] };
+    return { ok: true, reasons: [], sha256: sha, createdAt: f.createdAt, keySet: f.keySet, summary: summarize(f), corrupt: ks.filter(k => f.keys[k].s === 'corrupt'), missing: ks.filter(k => f.keys[k].s === 'missing') };
+  }
+
+const $=id=>document.getElementById(id);
+const msg=s=>{$('status').textContent=s};
+const target='https://sakamoto-maker.github.io/ouchi-drill/';
+function reason(){
+ try{
+  if(window.top!==window.self)return 'TOP';
+  if(window.opener!==null)return 'OPENER';
+  if(!window.isSecureContext)return 'SECURE';
+  if(location.origin!=='https://sakamoto-maker.github.io'||![target,target+'index.html'].includes(location.href))return 'URL';
+  if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)return 'STANDALONE';
+  const ua=navigator.userAgent;
+  if(!matchMedia('(display-mode: browser)').matches||navigator.vendor!=='Apple Computer, Inc.'||
+     !/AppleWebKit\//.test(ua)||!/Version\/[\d.]+.*Safari\//.test(ua)||
+     /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA\//.test(ua))return 'SAFARI';
+  if(!window.crypto?.subtle||!window.TextEncoder||!window.TextDecoder)return 'CRYPTO';
+  if(!('download' in $('file')))return 'DOWNLOAD';
+  return '';
+ }catch{return 'GUARD'}
+}
+const permit=()=>reason()==='';
+let stage='start', snapshot=null, url=null;
+function finish(s){
+  stage='end';snapshot=null;
+  $('save').disabled=true;$('file').hidden=true;$('file').removeAttribute('href');
+  $('pick').disabled=true;$('pick').value='';$('choose').hidden=true;
+  if(url)URL.revokeObjectURL(url);url=null;msg(s);
+}
+const stop=()=>finish('中止しました（'+(reason()||({start:'KEYS',reading:'READ',ready:'SAVE',issued:'FILE',checking:'VERIFY'})[stage]||'CLOSED')+'）。記録の保全は未確認です。元のアイコンを残してください。');
+function check(){if(!permit()||stage==='end')throw Error()}
+const api=createBackupExport({keySet:'pre99',storage:Object.freeze({
+  getItem(k){check();if(!KEYS_PRE99.includes(k))throw Error();return window.localStorage.getItem(k)}
+})});
+if(!permit()||KEYS_PRE99.length!==28||new Set(KEYS_PRE99).size!==28)return stop();
+$('save').disabled=false;msg('まだ記録を読み取っていません。');
+$('save').onclick=async()=>{
+ if(stage!=='start')return;
+ stage='reading';$('save').disabled=true;
+ try{
+  check();const r=await api.exportBackup();check();
+  if(!r.ok)return stop();
+  if(r.summary.allMissing)return finish('対象の記録を確認できません。全項目が未検出（ALL_MISSING）のため中止しました。');
+  const bytes=new TextEncoder().encode(r.text);
+  if(bytes.length>8000000)return finish('容量上限（SIZE）を超えたため中止しました。');
+  snapshot={bytes,sha:r.sha256,summary:r.summary};
+  const a=$('file');
+  url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  a.href=url;a.download='ouchi-records-'+Date.now()+'.json';
+  stage='ready';a.hidden=false;
+  msg("保存先を確認して、ファイルを保存してください。");
+ }catch{stop()}
+};
+$('file').onclick=e=>{
+ if(stage!=='ready'||!permit()){e.preventDefault();stop();return}
+ stage='issued';$('file').hidden=true;$('pick').disabled=false;$('choose').hidden=false;
+ msg('保存は未確認です。今保存したファイルを選んでください。');
+};
+$('pick').onchange=async()=>{
+ if(stage!=='issued')return;
+ stage='checking';
+ try{
+  check();const f=$('pick').files[0];$('pick').value='';$('pick').disabled=true;
+  if(!f||f.size!==snapshot.bytes.length)return stop();
+  const bytes=new Uint8Array(await f.arrayBuffer());check();
+  if(bytes.length!==snapshot.bytes.length||!bytes.every((x,i)=>x===snapshot.bytes[i]))return stop();
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  const v=await api.verifyFile(text);check();
+  if(!v.ok||v.keySet!=='pre99'||v.sha256!==snapshot.sha||v.summary.allMissing)return stop();
+  const diff=await api.compareWithStorage(text);check();
+  if(!diff.ok||diff.changed.length)return stop();
+  const s=v.summary;
+  finish('検出した原文と状態の控えが一致しました。\n形式確認（ok）'+s.ok+'件・未検出（missing）'+s.missing+'件・空（empty）'+s.empty+'件・形式不明（corrupt）'+s.corrupt+'件\n本番移行の可否は別途判断します。');
+ }catch{stop()}
+};
+for(const name of ['hashchange','popstate','pagehide'])window.addEventListener(name,stop);
+})();</script></body></html>
