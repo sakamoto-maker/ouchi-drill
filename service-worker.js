@@ -2,8 +2,8 @@
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="b73c7b697902e99a431f4c828d010960a76f427eeaae43df32997d1e385fb6f9";
-const NAME="od-shell-od100b-prod-shell-v2-edu-life";
+const PIN="1b4f5e588c3052fe1af7783e3a5617c1405c097c9e9f656fc3481f024c90ce9b";
+const NAME="od-shell-od100b-prod-shell-v2-edu-life-owner-pinpon-r001";
 if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;
@@ -34,7 +34,7 @@ self.addEventListener("fetch",event=>{
 });
 self.addEventListener("message",event=>{
  const source=event.source,port=event.ports&&event.ports[0];
- if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_V1")return;
+ if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_OD_OWNER_PINPON_R001")return;
  event.waitUntil((async()=>{try{await cached();port.postMessage(true);}catch(_){port.postMessage(false);}})());
 });
 
