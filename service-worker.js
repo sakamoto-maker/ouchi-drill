@@ -2,9 +2,9 @@
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="479bf0941ad31d6c029ff7c9aba3ab94fd7c6c8cd8f47bed2e1c44f7fa504a09";
-const NAME="od-shell-od-edu-life-production-shell-v1";
-if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od-edu-life-production-shell-v1")throw Error("SHELL_SCOPE");
+const PIN="b73c7b697902e99a431f4c828d010960a76f427eeaae43df32997d1e385fb6f9";
+const NAME="od-shell-od100b-prod-shell-v2-edu-life";
+if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;
  const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await response.clone().arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
@@ -37,3 +37,26 @@ self.addEventListener("message",event=>{
  if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_V1")return;
  event.waitUntil((async()=>{try{await cached();port.postMessage(true);}catch(_){port.postMessage(false);}})());
 });
+
+/* Future optional service-worker evidence, NOT a proof of all legacy tabs absent.
+   No actual SW registration or activation. B remains OFF. */
+'use strict';
+function attachClientProofReview(scope){
+ const expected=new URL(scope);
+ self.addEventListener('message',event=>{
+   const port=event.ports?.[0],src=event.source;
+   if(!port||!src||event.data?.type!=='OD_B_CLIENTS_V1'||typeof event.data.challenge!=='string'||! /^[a-f0-9]{32}$/.test(event.data.challenge))return;
+   let u;try{u=new URL(src.url);}catch(_){return;}
+   if(u.origin!==expected.origin||!u.pathname.startsWith(expected.pathname))return;
+   event.waitUntil((async()=>{
+     try{
+       const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+       const inScope=all.filter(c=>{const x=new URL(c.url);return x.origin===expected.origin&&x.pathname.startsWith(expected.pathname);});
+       const same=inScope.length===1&&inScope[0].id===src.id;
+       port.postMessage({challenge:event.data.challenge,scope:expected.href,observedAt:Date.now(),sameScopeClients:inScope.length,oneCaller:same,legacyExclusionProven:false});
+     }catch(_){port.postMessage({challenge:event.data.challenge,legacyExclusionProven:false,oneCaller:false});}
+   })());
+ });
+}
+
+attachClientProofReview(SHELL);
