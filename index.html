@@ -26,7 +26,11 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
 
   const b64u=d=>{const c=d.indexOf(","), h=d.slice(5,c); if(!/;base64$/.test(h)) return d; const bin=atob(d.slice(c+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j); return URL.createObjectURL(new Blob([u],{type:h.replace(/;base64$/,"")}));};
   const RX=/^(window\.IMGS=Object\.assign\(window\.IMGS\|\|\{\},|Object\.assign\(window\.VOICE,|window\.AUD=)([\s\S]*?)(\);|;)\s*$/;
-  const conv=t=>{const mm=RX.exec(t); if(mm){ try{const o=JSON.parse(mm[2]); for(const k in o){const v=o[k]; if(typeof v==="string"&&v.startsWith("data:")) o[k]=b64u(v);} t=mm[1]+JSON.stringify(o)+mm[3]; }catch(_){} } return URL.createObjectURL(new Blob([t],{type:"text/javascript"}));};
+  const odStrictProd=(location.origin==="https://sakamoto-maker.github.io"&&(location.pathname==="/ouchi-drill/"||location.pathname==="/ouchi-drill/index.html"));
+  const odTextSha="3cfe7d76bd0d31cb77f6de9af00ff00d7f799f78bc6771fd6135a0b2bd4f47f5", odClipSha="e1e42aad0cdd98ab57f8d7cfa43e7cbf2bb337708f87759739a36dfda6c8f829";
+  const odSha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),n=>n.toString(16).padStart(2,"0")).join("");
+  const odKeepStrict=async (k,v)=>{if(!/^data:audio\/(?:mpeg|mp3);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)||v.length>24000||await odSha(new TextEncoder().encode(k))!==odTextSha)return false; const raw=Uint8Array.from(atob(v.slice(v.indexOf(",")+1)),c=>c.charCodeAt(0));return raw.length===17949&&await odSha(raw)===odClipSha;};
+  const conv=async(t,part)=>{const mm=RX.exec(t); if(mm){ try{const o=JSON.parse(mm[2]); for(const k in o){const v=o[k]; if(typeof v==="string"&&v.startsWith("data:")){if(odStrictProd&&part==="vc_p000"&&mm[1]==="Object.assign(window.VOICE,"&&await odKeepStrict(k,v))continue; o[k]=b64u(v);}} t=mm[1]+JSON.stringify(o)+mm[3]; }catch(_){} } return URL.createObjectURL(new Blob([t],{type:"text/javascript"}));};
   let html, bl=[];
   let C=null; try{C=await caches.open("od-parts");}catch(_){}
   let man=null; try{man=await get("manifest.json",1); if(C)try{await C.put("manifest",new Response(JSON.stringify(man)));}catch(_){}}catch(_){ if(C)try{const r=await C.match("manifest"); if(r) man=await r.json();}catch(_){} }
@@ -36,7 +40,7 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
       if(C){try{const r=await C.match("d/"+it.f); if(r) b=new Uint8Array(await r.arrayBuffer());}catch(_){}}
       if(!b){ dl++; dlb+=it.size||0; m.textContent="ダウンロード中… "+(dlb/1048576).toFixed(1)+"MB（かわった ところだけ）"; const r=await fx("d/"+it.f); b=new Uint8Array(await r.arrayBuffer()); if(C){try{await C.put("d/"+it.f,new Response(b));}catch(_){}} }
       else m.textContent="ひらいています… "+(i+1)+"/"+all.length;
-      texts.push(i===0? await dec(b,false) : conv(await dec(b,false))); b=null; }
+      texts.push(i===0? await dec(b,false) : await conv(await dec(b,false),it.n)); b=null; }
     if(C){try{const keep=new Set(all.map(x=>"d/"+x.f)); for(const r of await C.keys()){const u=new URL(r.url).pathname.split("/").slice(-2).join("/"); if(!u.endsWith("manifest")&&!u.endsWith("key")&&!keep.has(u)) await C.delete(r);}}catch(_){}}
     try{caches.delete("od-payload");}catch(_){}
     const idx={}; man.parts.forEach((p,i)=>idx[p.n]=i+1);
