@@ -1,10 +1,10 @@
-/* E-01 shell-only pattern, isolated owner-only Preview. No app data/parts interception. */
+/* E-01 shell-only pattern, production EDU/LIFE. No app data/parts interception. */
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="e67559bf8492dbab382583c4b7fe10fb5d4455d291743c00caa25fd79258b910";
-const NAME="od-shell-od100b-production-shell-v1";
-if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-shell-v1")throw Error("SHELL_SCOPE");
+const PIN="479bf0941ad31d6c029ff7c9aba3ab94fd7c6c8cd8f47bed2e1c44f7fa504a09";
+const NAME="od-shell-od-edu-life-production-shell-v1";
+if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od-edu-life-production-shell-v1")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;
  const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await response.clone().arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
