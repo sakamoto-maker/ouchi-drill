@@ -2,8 +2,8 @@
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="d22cd6f52c7405050cd11db2a0d2c68dda25da65e6c8c26b2ff370b82d144a32";
-const NAME="od-shell-od100b-prod-shell-v2-edu-life-owner-se2-r001-status-hide-r001";
+const PIN="f31e73ce7725df0b710617d89aa2281800480c9ea6b99d62d3bca6b6295bf4f1";
+const NAME="od-shell-od100b-prod-shell-v2-edu-life-child-local-review-r001";
 if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;
@@ -34,7 +34,7 @@ self.addEventListener("fetch",event=>{
 });
 self.addEventListener("message",event=>{
  const source=event.source,port=event.ports&&event.ports[0];
- if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_OD_OWNER_SE2_R001")return;
+ if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_OD_CHILD_LOCAL_REVIEW_R001")return;
  event.waitUntil((async()=>{try{await cached();port.postMessage(true);}catch(_){port.postMessage(false);}})());
 });
 
