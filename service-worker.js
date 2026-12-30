@@ -2,8 +2,8 @@
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="a70e3d1ca1da19acbf080794a205d243bcc8f847593d31f78d346e2ac46c400a";
-const NAME="od-shell-od100b-prod-shell-v2-edu-life-owner-se2-r001";
+const PIN="d22cd6f52c7405050cd11db2a0d2c68dda25da65e6c8c26b2ff370b82d144a32";
+const NAME="od-shell-od100b-prod-shell-v2-edu-life-owner-se2-r001-status-hide-r001";
 if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;

@@ -144,7 +144,7 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
    }
    return true;
  }
- try{if(await bounded(check(),45000)){label.textContent='オフライン準備OK（次回起動の準備）';label.dataset.ready='1';return;}}catch(_){}
+ try{if(await bounded(check(),45000)){label.textContent='オフライン準備OK（次回起動の準備）';label.dataset.ready='1';label.style.display='none';return;}}catch(_){}
  label.textContent='オフライン準備未確認（Wi-Fiのまま）';label.dataset.ready='0';
 }
 
