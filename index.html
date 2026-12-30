@@ -131,7 +131,7 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
   if(bootMode==="gated-v2"){
     const anchor='<script type="text/plain" id="odNormal">';
     if(html.split(anchor).length!==2)throw Error("起動契約の確認停止");
-    if(childReleaseProof){
+    if(false&&childReleaseProof){ // Temporary child-home display hold; keep lexical binding null.
       // Exact lexical anchor inside the inert normal script only. Never assign a global.
       const lexical='const OD_EXPEDITION_FORMAL_LOADER_BINDING=null; // OD_EXACT_PRIVATE_LOADER_ANCHOR_V1';
       const start=html.indexOf(anchor),end=html.indexOf('</'+'script>',start+anchor.length),at=html.indexOf(lexical);
@@ -154,7 +154,7 @@ async function open__(pw,auto){const m=$("msg");m.style.color="#666";m.textConte
    if(!navigator.serviceWorker||!window.caches||!crypto.subtle)return false;
    const reg=await bounded(navigator.serviceWorker.ready,12000);
    if(!reg.active||reg.active.state!=='activated'||reg.active.scriptURL!==activeScript||reg.scope!==origin+'/ouchi-drill/')return false;
-   const shell=new Promise((resolve,reject)=>{const mc=new MessageChannel();mc.port1.onmessage=e=>{mc.port1.close();resolve(e.data===true);};try{reg.active.postMessage({type:'OD_SHELL_READY_OD_CHILD_HOME_R001'},[mc.port2]);}catch(e){mc.port1.close();reject(e)}});
+   const shell=new Promise((resolve,reject)=>{const mc=new MessageChannel();mc.port1.onmessage=e=>{mc.port1.close();resolve(e.data===true);};try{reg.active.postMessage({type:'OD_SHELL_READY_OD_CHILD_HOME_LEGACY_HOLD_R001'},[mc.port2]);}catch(e){mc.port1.close();reject(e)}});
    if(!await bounded(shell,3000))return false;
    const c=await caches.open('od-parts-child-home-r001'), key=await c.match('key'), man=await c.match('manifest');
    if(!key||!man)return false;
