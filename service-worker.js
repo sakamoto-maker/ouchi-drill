@@ -2,9 +2,9 @@
 'use strict';
 const ORIGIN="https://sakamoto-maker.github.io";
 const SHELL=ORIGIN+"/ouchi-drill/";
-const PIN="c6f8c3bfff15009c792f37209c06573d4117f558de56908d9fe66f1f1f8eb46b";
-const NAME="od-shell-od100b-prod-shell-v2-edu-life-home-gemini-bgm-bhold-v7-526ad1766125";
-if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life-home-gemini-bgm-bhold-v7-526ad1766125")throw Error("SHELL_SCOPE");
+const PIN="790d3dbc6fd2e71328c00cc917ea476f848f4a91c747ab9dfcef1636164c396e";
+const NAME="od-shell-od100b-prod-shell-v2-edu-life-home-gemini-bgm-bhold-v7-e738a2a83618";
+if(self.location.origin!==ORIGIN||self.location.pathname!=="/ouchi-drill/service-worker.js"||self.registration.scope!==SHELL||new URL(self.location.href).searchParams.get("v")!=="od100b-prod-shell-v2-edu-life-home-gemini-bgm-bhold-v7-e738a2a83618")throw Error("SHELL_SCOPE");
 async function exact(response){
  if(!response||response.status!==200||response.redirected||response.url!==SHELL||!/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return false;
  const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await response.clone().arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
@@ -34,7 +34,7 @@ self.addEventListener("fetch",event=>{
 });
 self.addEventListener("message",event=>{
  const source=event.source,port=event.ports&&event.ports[0];
- if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_OD_HOME_GEMINI_BGM_BHOLD_V7_526AD1766125")return;
+ if(!source||source.url!==SHELL||!port||event.data?.type!=="OD_SHELL_READY_OD_HOME_GEMINI_BGM_BHOLD_V7_E738A2A83618")return;
  event.waitUntil((async()=>{try{await cached();port.postMessage(true);}catch(_){port.postMessage(false);}})());
 });
 
